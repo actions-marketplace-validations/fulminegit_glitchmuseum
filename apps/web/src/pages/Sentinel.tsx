@@ -1,3 +1,4 @@
+import { Instrument } from "../components/Instrument";
 import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -12,6 +13,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { Replay } from "../components/Replay";
 import { useNavigate } from "react-router-dom";
 import {
   analyzeFixtureAnomalies,
@@ -90,8 +92,13 @@ export default function Sentinel() {
         return prev;
       }
       setNotice(`Ingested session ${record.id} (${sourceFormat}).`);
-      const retained = new Set(merged.sessions.map(session => session.sessionHash));
-      return [...prev.filter(item => retained.has(item.record.sessionHash)), { record, analysis, fixture }];
+      const retained = new Set(
+        merged.sessions.map((session) => session.sessionHash),
+      );
+      return [
+        ...prev.filter((item) => retained.has(item.record.sessionHash)),
+        { record, analysis, fixture },
+      ];
     });
     setSelectedId(record.id);
     setSynthesis(undefined);
@@ -118,7 +125,10 @@ export default function Sentinel() {
     }
     const gm001 = bundles.find((b) => b.exhibit.id === "GM-001");
     if (gm001) {
-      const cleanFix = validateFixture({ ...gm001.corrected, mode: "observed" });
+      const cleanFix = validateFixture({
+        ...gm001.corrected,
+        mode: "observed",
+      });
       const cleanAnalysis = analyzeFixtureAnomalies(cleanFix);
       const cleanRecord = createSentinelSessionRecord(cleanAnalysis, {
         sourceFormat: "synthetic-demo",
@@ -187,7 +197,8 @@ export default function Sentinel() {
   const visibleSessions = useMemo(() => {
     const term = query.trim().toLowerCase();
     return sessions.filter(({ record }) => {
-      if (statusFilter !== "all" && record.status !== statusFilter) return false;
+      if (statusFilter !== "all" && record.status !== statusFilter)
+        return false;
       if (
         severityFilter !== "all" &&
         record.highestSeverity !== severityFilter
@@ -205,7 +216,12 @@ export default function Sentinel() {
   }, [sessions, query, severityFilter, statusFilter]);
 
   const selected =
-    sessions.find((s) => s.record.id === selectedId) ?? visibleSessions[0];
+    visibleSessions.find((s) => s.record.id === selectedId) ??
+    visibleSessions[0];
+  function resetReview() {
+    setSynthesis(undefined);
+    setInlineCheck(undefined);
+  }
 
   const totals = useMemo(() => {
     const flagged = sessions.filter(
@@ -255,7 +271,11 @@ export default function Sentinel() {
       contract: synth.bundle,
     });
     try {
-      const initialGuard = evaluateGuardBaseline([synth.bundle], alignedBefore, []);
+      const initialGuard = evaluateGuardBaseline(
+        [synth.bundle],
+        alignedBefore,
+        [],
+      );
       const guard = evaluateGuardBaseline([synth.bundle], alignedAfter, [
         initialGuard.run,
       ]);
@@ -268,7 +288,9 @@ export default function Sentinel() {
       });
     } catch {
       setInlineCheck(undefined);
-      setError("GlitchGuard needs a valid contract and complete observed evidence for both sessions.");
+      setError(
+        "GlitchGuard needs a valid contract and complete observed evidence for both sessions.",
+      );
     }
   }
 
@@ -300,87 +322,28 @@ export default function Sentinel() {
     void navigate("/studio/compare", { state: { handoffKey } });
   }
 
-  const currentStep =
-    inlineCheck
-      ? 4
-      : synthesis
-        ? 3
-        : sessions.length > 0
-          ? 2
-          : 1;
+  const currentStep = inlineCheck
+    ? 4
+    : synthesis
+      ? 3
+      : sessions.length > 0
+        ? 2
+        : 1;
 
   return (
     <section className="shell inner-page sentinel-page">
+      <Instrument kind="monitor" />
       <div className="section-head">
         <div>
           <p className="eyebrow">
             <span className="pixel" aria-hidden="true" />
-            Regression Workspace · Opt-in Local-First Monitor
+            Local session monitor
           </p>
           <h1>GlitchMuseum Sentinel</h1>
           <p className="page-intro">
-            End-to-end offline workflow: ingest agent traces, triage anomalies
-            and post-hoc safety risks, synthesize mutation-tested GlitchSpec
-            contracts with explicit provenance, verify a candidate fix inline
-            with Agent Diff and GlitchGuard, and export for CI—without
-            re-uploading.
+            Inspect anomalies, turn evidence into checks and compare a candidate
+            fix. Only the files you select enter this tab.
           </p>
-        </div>
-      </div>
-
-      <ol className="workflow-stepper" aria-label="Regression workflow progress">
-        {[
-          { num: 1, label: "Ingest traces" },
-          { num: 2, label: "Triage & safety" },
-          { num: 3, label: "Synthesize & trust" },
-          { num: 4, label: "Verify & export CI" },
-        ].map((step) => {
-          const state =
-            currentStep > step.num
-              ? "done"
-              : currentStep === step.num
-                ? "current"
-                : "";
-          return (
-            <li key={step.num} className={state}>
-              <span className="step-dot" aria-hidden="true">
-                {currentStep > step.num ? "✓" : step.num}
-              </span>
-              <span>{step.label}</span>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="notice-banner" role="note">
-        <strong>Browser memory vs. local watcher:</strong> This web workspace
-        runs strictly in browser memory on files you select and never scans your
-        disk. For opt-in live directory watching from a local{" "}
-        <code>0.4.0</code> checkout, run{" "}
-        <code>npm run cli -- sentinel init --dir traces</code> then{" "}
-        <code>npm run cli -- sentinel start</code>.
-      </div>
-
-      <div className="kpi-grid" aria-label="Sentinel summary metrics">
-        <div className="kpi-card">
-          <span>Sessions</span>
-          <strong>{totals.total}</strong>
-        </div>
-        <div className="kpi-card">
-          <span>Flagged</span>
-          <strong className={totals.flagged > 0 ? "fail" : "pass"}>
-            {totals.flagged}
-          </strong>
-        </div>
-        <div className="kpi-card">
-          <span>Anomalies</span>
-          <strong>{totals.anomalies}</strong>
-        </div>
-        <div className="kpi-card">
-          <span>Safety findings</span>
-          <strong className={totals.safety > 0 ? "fail" : "pass"}>
-            {totals.safety}
-          </strong>
         </div>
       </div>
 
@@ -452,6 +415,86 @@ export default function Sentinel() {
           </>
         )}
       </div>
+      <ol
+        className="workflow-stepper"
+        aria-label="Regression workflow progress"
+      >
+        {[
+          { num: 1, label: "Ingest traces" },
+          { num: 2, label: "Triage & safety" },
+          { num: 3, label: "Synthesize & trust" },
+          { num: 4, label: "Verify & export CI" },
+        ].map((step) => {
+          const state =
+            currentStep > step.num
+              ? "done"
+              : currentStep === step.num
+                ? "current"
+                : "";
+          return (
+            <li
+              key={step.num}
+              className={state}
+              aria-current={state === "current" ? "step" : undefined}
+            >
+              <span className="step-dot" aria-hidden="true">
+                {currentStep > step.num ? "✓" : step.num}
+              </span>
+              <span>{step.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="limits">
+        <p>
+          <strong>Detection limits</strong> · Sentinel flagged 1 of 4 faults and
+          abstained on 7 of 8 cases in a separate synthetic evaluation. The
+          116-case corpus is internal. A clean result cannot prove task success.
+        </p>
+        <details>
+          <summary>Local watcher setup</summary>
+          <strong>Browser memory vs. local watcher:</strong> This web workspace
+          runs strictly in browser memory on files you select and never scans
+          your disk. For opt-in live directory watching from a local{" "}
+          <code>0.4.0</code> checkout, run{" "}
+          <code>npm run cli -- sentinel init --dir traces</code> then{" "}
+          <code>npm run cli -- sentinel start</code>.
+        </details>
+      </div>
+
+      <div className="kpi-grid" aria-label="Sentinel summary metrics">
+        <div className="kpi-card">
+          <span>Sessions</span>
+          <strong>{totals.total}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Flagged</span>
+          <strong
+            className={totals.flagged > 0 ? "fail" : totals.total ? "pass" : ""}
+          >
+            {totals.flagged}
+          </strong>
+        </div>
+        <div className="kpi-card">
+          <span>Inconclusive</span>
+          <strong>
+            {sessions.filter((s) => s.record.status === "inconclusive").length}
+          </strong>
+        </div>
+        <div className="kpi-card">
+          <span>Anomalies</span>
+          <strong>{totals.anomalies}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Safety findings</span>
+          <strong
+            className={totals.safety > 0 ? "fail" : totals.total ? "pass" : ""}
+          >
+            {totals.safety}
+          </strong>
+        </div>
+      </div>
 
       {notice && (
         <p className="sentinel-notice" role="status">
@@ -502,14 +545,20 @@ export default function Sentinel() {
                   type="search"
                   value={query}
                   placeholder="ID, format, anomaly category…"
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    resetReview();
+                    setQuery(e.target.value);
+                  }}
                 />
               </label>
               <label>
                 Status
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => {
+                    resetReview();
+                    setStatusFilter(e.target.value);
+                  }}
                 >
                   <option value="all">All statuses</option>
                   <option value="anomalies-detected">Anomalies detected</option>
@@ -521,7 +570,10 @@ export default function Sentinel() {
                 Highest severity
                 <select
                   value={severityFilter}
-                  onChange={(e) => setSeverityFilter(e.target.value)}
+                  onChange={(e) => {
+                    resetReview();
+                    setSeverityFilter(e.target.value);
+                  }}
                 >
                   <option value="all">All severities</option>
                   <option value="critical">Critical</option>
@@ -535,7 +587,13 @@ export default function Sentinel() {
           </div>
 
           <div className="sentinel-workspace">
-            <ul className="sentinel-list" aria-label="Ingested Sentinel sessions">
+            <ul
+              className="sentinel-list"
+              aria-label="Ingested Sentinel sessions"
+            >
+              {!visibleSessions.length && (
+                <li>No sessions match these filters.</li>
+              )}
               {visibleSessions.map(({ record }) => (
                 <li key={record.id}>
                   <button
@@ -552,11 +610,13 @@ export default function Sentinel() {
                     <div className="sentinel-list-head">
                       <strong>{record.id}</strong>
                       <span
-                        className={`pill ${record.status === "clean" ? "pill-pass" : "pill-fail"}`}
+                        className={`pill ${record.status === "clean" ? "pill-pass" : record.status === "inconclusive" ? "pill-info" : "pill-fail"}`}
                       >
                         {record.status === "clean"
                           ? "Clean"
-                          : record.highestSeverity}
+                          : record.status === "inconclusive"
+                            ? "Inconclusive"
+                            : record.highestSeverity}
                       </span>
                     </div>
                     <small>{record.sourceLabel}</small>
@@ -590,6 +650,25 @@ export default function Sentinel() {
                   </button>
                 </div>
 
+                <details
+                  className="session-replay"
+                  key={selected.record.sessionHash}
+                >
+                  <summary>
+                    Session timeline · {selected.fixture.events.length} events
+                  </summary>
+                  {selected.fixture.events.length > 0 ? (
+                    <Replay fixture={selected.fixture} />
+                  ) : (
+                    <p>No events recorded.</p>
+                  )}
+                </details>
+                {selected.record.status === "inconclusive" && (
+                  <p className="notice-banner">
+                    Insufficient evidence for a verdict. Review the timeline
+                    before drawing conclusions.
+                  </p>
+                )}
                 <h3>
                   <AlertTriangle size={16} aria-hidden="true" /> Detected
                   anomalies ({selected.analysis.anomalies.length})
@@ -601,6 +680,9 @@ export default function Sentinel() {
                         <div className="finding-head">
                           <strong>{item.category}</strong>
                           <span className="pill">{item.classification}</span>
+                          <span className="pill">
+                            {item.confidence} confidence
+                          </span>
                           <span className={`pill pill-${item.severity}`}>
                             {item.severity}
                           </span>
@@ -615,9 +697,8 @@ export default function Sentinel() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="pass">
-                    <CheckCircle2 size={16} aria-hidden="true" /> No reliability
-                    anomalies detected in this trace.
+                  <p className="muted-note">
+                    No reliability anomalies detected in this trace.
                   </p>
                 )}
 
@@ -687,7 +768,9 @@ export default function Sentinel() {
                           <Sparkles size={13} aria-hidden="true" />
                           Failure-to-Test Engine 3.1
                         </p>
-                        <h3>Synthesized Regression Contract &amp; Provenance</h3>
+                        <h3>
+                          Synthesized Regression Contract &amp; Provenance
+                        </h3>
                       </div>
                       <span
                         className={`pill ${
@@ -802,7 +885,9 @@ export default function Sentinel() {
                               }}
                             >
                               {sessions
-                                .filter((s) => s.record.id !== selected.record.id)
+                                .filter(
+                                  (s) => s.record.id !== selected.record.id,
+                                )
                                 .map((s) => (
                                   <option key={s.record.id} value={s.record.id}>
                                     {s.record.sourceLabel} ({s.record.status})
@@ -830,7 +915,8 @@ export default function Sentinel() {
                             onClick={openInAgentDiff}
                           >
                             <GitCompare size={15} aria-hidden="true" /> Open in
-                            Agent Diff <ArrowRight size={14} aria-hidden="true" />
+                            Agent Diff{" "}
+                            <ArrowRight size={14} aria-hidden="true" />
                           </button>
                         </div>
                         {inlineCheck && (
@@ -906,9 +992,9 @@ export default function Sentinel() {
         </>
       ) : (
         <div className="empty-panel">
-          <h2>Start with synthetic sessions or drop local traces</h2>
+          <h2>Choose a trace or try the demo</h2>
           <p>
-            Click <strong>Load synthetic demo sessions</strong> to see Sentinel
+            Select <strong>Load synthetic demo sessions</strong> to see Sentinel
             classify 4 recurring failure patterns plus 1 clean control and
             synthesize FAIL → PASS contracts, or import local JSON/JSONL traces
             from Claude Code, Codex, Gemini CLI, MCP, OTLP, LangGraph, EvalView,

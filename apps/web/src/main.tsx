@@ -15,8 +15,9 @@ import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import { Home } from "./pages/Home";
 
-import { repositoryUrl } from "./lib/catalog";
+import { repositoryUrl } from "./lib/repository";
 import "./styles.css";
+import "./gallery.css";
 
 const SiteSearch = lazy(() => import("./components/SiteSearch"));
 const Sentinel = lazy(() => import("./pages/Sentinel"));
@@ -29,11 +30,7 @@ const Exhibit = lazy(() =>
 const NotFound = lazy(() =>
   import("./pages/Exhibit").then(({ NotFound }) => ({ default: NotFound })),
 );
-const Contribute = lazy(() =>
-  import("./pages/Resources").then(({ Contribute }) => ({
-    default: Contribute,
-  })),
-);
+const Contribute = lazy(() => import("./pages/Community"));
 const Packs = lazy(() =>
   import("./pages/Resources").then(({ Packs }) => ({ default: Packs })),
 );
@@ -96,6 +93,7 @@ function App() {
   useEffect(() => {
     if (location.pathname !== "/studio/compare") discardDiffHandoff();
   }, [location.key, location.pathname]);
+  const [expanded, expand] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">(initialTheme);
 
@@ -122,10 +120,30 @@ function App() {
     window.addEventListener("keydown", openSearch);
     return () => window.removeEventListener("keydown", openSearch);
   }, []);
+  useEffect(() => {
+    const title = () => {
+      const heading = document.querySelector("main h1")?.textContent;
+      document.title =
+        location.pathname === "/" || !heading
+          ? "GlitchMuseum — AI Agent Regression Testing"
+          : heading + " · GlitchMuseum";
+    };
+    title();
+    const observer = new MutationObserver(() => {
+      if (document.querySelector("main h1")) {
+        title();
+        observer.disconnect();
+      }
+    });
+    if (!document.querySelector("main h1"))
+      observer.observe(document.body, { subtree: true, childList: true });
+    return () => observer.disconnect();
+  }, [location.pathname]);
   const main = useRef<HTMLElement>(null);
   const lastPath = useRef(location.pathname);
   useEffect(() => {
     if (lastPath.current !== location.pathname) {
+      expand(false);
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
       lastPath.current = location.pathname;
@@ -147,7 +165,16 @@ function App() {
       <header className="site-header">
         <div className="shell header-layout">
           <Brand />
-          <nav aria-label="Main navigation">
+          <nav
+            aria-label="Main navigation"
+            className={expanded ? "expanded" : ""}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && expanded) {
+                expand(false);
+                document.getElementById("more-nav")?.focus();
+              }
+            }}
+          >
             <NavLink to="/museum">Museum</NavLink>
             <NavLink to="/sentinel">Sentinel</NavLink>
             <NavLink
@@ -160,9 +187,18 @@ function App() {
               Studio
             </NavLink>
             <NavLink to="/studio/compare">Diff</NavLink>
+            <button
+              id="more-nav"
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => expand(!expanded)}
+            >
+              {expanded ? "Less −" : "More +"}
+            </button>
             <NavLink to="/lab">Lab</NavLink>
             <NavLink to="/packs">Packs</NavLink>
             <NavLink to="/docs">Docs</NavLink>
+            <NavLink to="/contribute">Contribute</NavLink>
           </nav>
           <div className="header-actions">
             <button
@@ -183,7 +219,9 @@ function App() {
               type="button"
               className="header-search theme-toggle"
               aria-label={
-                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+                theme === "dark"
+                  ? "Switch to light mode"
+                  : "Switch to dark mode"
               }
               aria-pressed={theme === "light"}
               onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
@@ -223,7 +261,12 @@ function App() {
           <SiteSearch onClose={() => setSearchOpen(false)} />
         </Suspense>
       )}
-      <main id="main" tabIndex={-1} ref={main}>
+      <main
+        data-view={location.pathname.split("/")[1] || "home"}
+        id="main"
+        tabIndex={-1}
+        ref={main}
+      >
         <Suspense
           fallback={
             <p className="shell route-loading" role="status">
@@ -389,6 +432,10 @@ function App() {
             <div className="footer-col">
               <p className="footer-col-title">Project</p>
               <Link to="/registry">Fixture Registry</Link>
+              <Link to="/activity">Run history</Link>
+              <a href="https://github.com/fulminegit/glitchmuseum/releases/tag/v0.4.0">
+                Release v0.4.0
+              </a>
               <Link to="/lab/chaos">MCP Chaos Lab</Link>
               <Link to="/contribute">Contribute</Link>
               {import.meta.env.PROD && (

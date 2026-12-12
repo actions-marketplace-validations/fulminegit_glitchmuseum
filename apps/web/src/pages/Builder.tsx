@@ -1,3 +1,4 @@
+import { Instrument } from "../components/Instrument";
 import { useEffect, useRef, useState } from "react";
 import {
   categories,
@@ -327,6 +328,8 @@ export default function Builder() {
   }
   return (
     <section className="shell inner-page builder">
+      <Instrument kind="studio" />
+      <p className="eyebrow">Studio / {draft.id || "Untitled"}</p>
       <h1>Visual Exhibit Builder</h1>
       <p className="page-intro">
         Model a failing run and its correction, then export a regression test.
@@ -382,7 +385,34 @@ export default function Builder() {
           </button>
         </div>
       </details>
-      <h2>Case details</h2>
+      <nav className="studio-rail" aria-label="Studio sections">
+        {[
+          "Case details",
+          "Import local evidence",
+          "Evidence",
+          "Regression rules",
+          "Review and export",
+        ].map((item, i) => (
+          <button
+            type="button"
+            key={item}
+            onClick={() => {
+              const target = document.getElementById("studio-" + i);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView();
+            }}
+          >
+            <span>0{i + 1}</span> {item}
+          </button>
+        ))}
+      </nav>
+      <div className="draft-stats">
+        Failing events {draft.failing.length} · Corrected events{" "}
+        {draft.corrected.length} · Rules {draft.rules.length}
+      </div>
+      <h2 id="studio-0" tabIndex={-1}>
+        Case details
+      </h2>
       <div className="builder-grid">
         <label>
           Exhibit ID
@@ -430,7 +460,9 @@ export default function Builder() {
           </select>
         </label>
       </div>
-      <h2>Import local evidence</h2>
+      <h2 id="studio-1" tabIndex={-1}>
+        Import local evidence
+      </h2>
       <p>
         Optional. The importer keeps tool events, anonymous call numbers and
         explicit outcomes. Prompts, commands, paths, output text and original
@@ -632,7 +664,9 @@ export default function Builder() {
           </div>
         </fieldset>
       )}
-      <h2>Evidence</h2>
+      <h2 id="studio-2" tabIndex={-1}>
+        Evidence
+      </h2>
       <div className="builder-grid">
         {(["failing", "corrected"] as const).map((s) => (
           <Timeline
@@ -643,7 +677,9 @@ export default function Builder() {
           />
         ))}
       </div>
-      <h2>Regression rules</h2>
+      <h2 id="studio-3" tabIndex={-1}>
+        Regression rules
+      </h2>
       {draft.rules.map((rule, i) => (
         <fieldset key={i}>
           <legend>Rule {i + 1}</legend>
@@ -732,7 +768,9 @@ export default function Builder() {
       >
         Add rule
       </button>
-      <h2>Review and export</h2>
+      <h2 id="studio-4" tabIndex={-1}>
+        Review and export
+      </h2>
       <button className="button" disabled={busy || !!trace} onClick={validate}>
         Validate both timelines
       </button>

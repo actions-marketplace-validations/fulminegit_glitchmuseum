@@ -1,3 +1,4 @@
+import { Instrument } from "../components/Instrument";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -210,15 +211,15 @@ export default function Compare() {
 
   return (
     <section className="shell inner-page diff-page">
+      <Instrument kind="compare" />
       <p className="eyebrow">
         <span className="pixel" aria-hidden="true" />
-        Agent Diff 2.0 · Evidence-First Comparison
+        Run comparison / 2.0
       </p>
       <h1>Agent Diff</h1>
       <p className="page-intro">
-        Compare two GlitchSpec fixtures for the same exhibit. Events match by
-        stable ID and type. Missing latency, token, or cost evidence is reported
-        explicitly as N/A. Files and results stay in this tab.
+        Compare runs of the same exhibit by event ID and type. Missing metrics
+        stay N/A. Both files stay in this tab.
       </p>
       {handoffNote && (
         <div className="notice-banner" role="note">
@@ -420,8 +421,9 @@ export default function Compare() {
             <details className="diff-suggestion">
               <summary>
                 Contract checks · {summary.assessment.before.toUpperCase()} to{" "}
-                {summary.assessment.after.toUpperCase()} ({detailed.summary.fixedChecks}{" "}
-                fixed, {detailed.summary.regressedChecks} regressed)
+                {summary.assessment.after.toUpperCase()} (
+                {detailed.summary.fixedChecks} fixed,{" "}
+                {detailed.summary.regressedChecks} regressed)
               </summary>
               <ul>
                 {summary.assessment.checks.map((check) => (
@@ -432,6 +434,23 @@ export default function Compare() {
                 ))}
               </ul>
             </details>
+          )}
+          {summary?.assessment && (
+            <div className="verdict-bridge" aria-label="Check transition">
+              <div>
+                <small>Before</small>
+                <strong>{summary.assessment.before.toUpperCase()}</strong>
+              </div>
+              <span>→</span>
+              <div>
+                <small>After</small>
+                <strong>{summary.assessment.after.toUpperCase()}</strong>
+              </div>
+              <p>
+                {detailed.summary.fixedChecks} fixed ·{" "}
+                {detailed.summary.regressedChecks} regressed
+              </p>
+            </div>
           )}
           <div className="diff-controls">
             <label>
@@ -484,6 +503,26 @@ export default function Compare() {
               </div>
             )}
           </div>
+          {visible.length > 0 && (
+            <div
+              className="event-track"
+              role="group"
+              aria-label="Jump to a difference"
+            >
+              {visible.map((item, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  aria-pressed={i === index}
+                  className={statusTone(item)}
+                  onClick={() => setIndex(i)}
+                >
+                  {i + 1} · {statusLabel(item)}{" "}
+                  <span>{item.after?.type ?? item.before?.type}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {!visible.length && <p>No events match the current filters.</p>}
           {suggestions.length > 0 && (
             <details>
