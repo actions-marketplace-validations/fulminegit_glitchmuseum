@@ -44,11 +44,7 @@ export const verification = {
   "independently-reproduced": "Independently reproduced",
 } as const;
 
-const repo = import.meta.env.VITE_GITHUB_REPOSITORY;
-export const repositoryUrl =
-  typeof repo === "string" && /^[a-z\d_.-]+\/[a-z\d_.-]+$/i.test(repo)
-    ? "https://github.com/" + repo
-    : null;
+export { repositoryUrl } from "./repository";
 
 export function relatedExhibits(exhibit: Exhibit) {
   return bundles

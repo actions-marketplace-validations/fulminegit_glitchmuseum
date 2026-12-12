@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101720" />
+    <meta name="theme-color" content="#0c0d0f" />
     <meta property="og:type" content="website" />
     <meta
       property="og:title"
@@ -18,10 +18,30 @@
       content="Turn recorded AI agent traces into deterministic regression tests. Replay failures in the browser and verify evidence offline or in CI."
     />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      as="image"
+      media="(max-width: 610px)"
+      href="/specimen-small.webp"
+      fetchpriority="high"
+    />
     <title>GlitchMuseum — AI Agent Regression Testing</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <h1>GlitchMuseum — AI agent regression testing</h1>
+        <p>
+          Turn AI agent failures into reproducible regression tests. Inspect
+          recorded evidence and verify fixes offline.
+        </p>
+        <a href="./cases/the-phantom-test/">The Phantom Test</a> ·
+        <a
+          href="https://github.com/fulminegit/glitchmuseum/blob/main/CONTRIBUTING.md"
+          >Contribute</a
+        >
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

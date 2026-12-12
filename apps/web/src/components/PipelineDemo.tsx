@@ -23,6 +23,24 @@ const steps = [
   { id: 3, label: "4. Fix & GlitchGuard (PASS)" },
 ] as const;
 
+export function evaluateDemo(bundle: Bundle) {
+  const analysis = analyzeFixtureAnomalies(bundle.failing);
+  const synthesis = synthesizeRegressionContract(bundle.failing, {
+    exhibitId: bundle.exhibit.id,
+    correctedFixture: bundle.corrected,
+  });
+  const guardFail = evaluateGuardBaseline([synthesis.bundle], {
+    ...bundle.failing,
+    mode: "observed",
+  });
+  const guardPass = evaluateGuardBaseline(
+    [synthesis.bundle],
+    { ...bundle.corrected, mode: "observed" },
+    [guardFail.run],
+  );
+  return { analysis, synthesis, guardFail, guardPass };
+}
+
 export default function PipelineDemo({
   bundle,
   initialStep = 0,
@@ -32,32 +50,20 @@ export default function PipelineDemo({
 }) {
   const [step, setStep] = useState<number>(initialStep);
 
-  const computed = useMemo(() => {
-    const analysis = analyzeFixtureAnomalies(bundle.failing);
-    const synthesis = synthesizeRegressionContract(bundle.failing, {
-      exhibitId: bundle.exhibit.id,
-      correctedFixture: bundle.corrected,
-    });
-    const guardFail = evaluateGuardBaseline([synthesis.bundle], {
-      ...bundle.failing,
-      mode: "observed",
-    });
-    const guardPass = evaluateGuardBaseline(
-      [synthesis.bundle],
-      { ...bundle.corrected, mode: "observed" },
-      [guardFail.run],
-    );
-    return { analysis, synthesis, guardFail, guardPass };
-  }, [bundle]);
+  const computed = useMemo(() => evaluateDemo(bundle), [bundle]);
 
-  const guardCli = `# Local v0.4.0 checkout\nnpm run cli -- guard add ./contracts/${bundle.exhibit.id}.json\nnpm run cli -- guard check ./observed.json --json\n\n# Equivalent CLI command once v0.4.0 is published\nglitchmuseum guard add ./contracts/${bundle.exhibit.id}.json\nglitchmuseum guard check ./observed.json --json`;
+  const guardCli = `# Local v0.4.0 checkout\nnpm run cli -- guard add ./contracts/${bundle.exhibit.id}.json\nnpm run cli -- guard check ./observed.json --json\n\n# Equivalent CLI command with v0.4.0 installed\nglitchmuseum guard add ./contracts/${bundle.exhibit.id}.json\nglitchmuseum guard check ./observed.json --json`;
 
   return (
     <div
       className="pipeline-panel"
       aria-label="Interactive Failure-to-Fix pipeline"
     >
-      <div className="pipeline-tabs" role="tablist" aria-label="Pipeline stages">
+      <div
+        className="pipeline-tabs"
+        role="tablist"
+        aria-label="Pipeline stages"
+      >
         {steps.map((item) => (
           <button
             key={item.id}
@@ -149,7 +155,9 @@ export default function PipelineDemo({
             <div className="trust-matrix">
               <div className="trust-cell">
                 <span>Verification tier</span>
-                <strong>{computed.synthesis.verification.verificationTier}</strong>
+                <strong>
+                  {computed.synthesis.verification.verificationTier}
+                </strong>
               </div>
               <div className="trust-cell">
                 <span>Contract quality</span>

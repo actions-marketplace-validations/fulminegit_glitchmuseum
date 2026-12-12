@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -12,6 +13,7 @@ import { Lab } from "../components/Lab";
 import { Replay } from "../components/Replay";
 import {
   bundles,
+  exhibitRoute,
   provenance,
   relatedExhibits,
   repositoryUrl,
@@ -32,16 +34,41 @@ export function NotFound() {
 }
 
 export function Exhibit() {
+  const [fixed, setFixed] = useState(false);
   const { slug } = useParams();
   const bundle = bundles.find(({ exhibit }) => exhibit.slug === slug);
   if (!bundle) return <NotFound />;
   const { exhibit } = bundle;
+  const index = bundles.indexOf(bundle);
   const related = relatedExhibits(exhibit);
   return (
     <article className="shell inner-page exhibit-detail">
-      <Link className="text-link back-link" to="/museum">
-        <ArrowLeft size={17} /> Museum Explorer
-      </Link>
+      <nav className="case-nav" aria-label="Collection">
+        <Link className="text-link back-link" to="/museum">
+          <ArrowLeft size={17} /> Museum Explorer
+        </Link>
+        <span>
+          {index + 1} / {bundles.length}
+        </span>
+        {[
+          [-1, "Previous"],
+          [1, "Next"],
+        ].map(([offset, name]) => {
+          const neighbor =
+            bundles[(index + Number(offset) + bundles.length) % bundles.length]!
+              .exhibit;
+          return (
+            <Link
+              key={name}
+              to={exhibitRoute(neighbor)}
+              className="text-link"
+              onClick={() => setFixed(false)}
+            >
+              {name} {neighbor.id}
+            </Link>
+          );
+        })}
+      </nav>
       <div className="detail-header">
         <div>
           <p className="eyebrow">
@@ -68,7 +95,9 @@ export function Exhibit() {
               : "provenance-tag"
           }
         >
-          {provenance[exhibit.sourceType]}
+          {exhibit.sourceType === "documented-incident"
+            ? "Documented incident · reconstruction"
+            : provenance[exhibit.sourceType]}
         </span>
         <span>{verification[exhibit.verificationStatus]}</span>
         <span>Revision {exhibit.revision}</span>
@@ -118,10 +147,33 @@ export function Exhibit() {
       <section className="detail-section">
         <h2>Execution replay</h2>
         <p>
-          Navigate the recorded failure timeline. Marked events show where the
-          issue surfaces.
+          Inspect either timeline. Markers identify critical events in the
+          fixture.
         </p>
-        <Replay key={exhibit.id} fixture={bundle.failing} />
+        <div
+          className="segments trace-switch"
+          role="group"
+          aria-label="Replay fixture"
+        >
+          <button
+            type="button"
+            aria-pressed={!fixed}
+            onClick={() => setFixed(false)}
+          >
+            Failure timeline
+          </button>
+          <button
+            type="button"
+            aria-pressed={fixed}
+            onClick={() => setFixed(true)}
+          >
+            Corrected timeline
+          </button>
+        </div>
+        <Replay
+          key={exhibit.id + String(fixed)}
+          fixture={fixed ? bundle.corrected : bundle.failing}
+        />
       </section>
       <section className="detail-section">
         <h2>Why it failed</h2>
@@ -147,7 +199,11 @@ export function Exhibit() {
             }
             compact
           />
-          <Link className="text-link" to="/toolkit" style={{ marginTop: "0.6rem" }}>
+          <Link
+            className="text-link"
+            to="/toolkit"
+            style={{ marginTop: "0.6rem" }}
+          >
             Open toolkit setup <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </div>
