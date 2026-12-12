@@ -280,3 +280,10 @@ The v0.4.0 pull request exposed a Windows error when concurrent Sentinel scans o
 - [GitHub Release v0.4.0](https://github.com/fulminegit/glitchmuseum/releases/tag/v0.4.0) points to `7daacf7`. All ten public assets matched their SHA-256 digests. The package source remains `90c1811`.
 - Separate PyPI installs of the wheel and sdist passed the bridge test with the public npm CLI. Both extension registries supplied the same verified VSIX and passed clean VS Code installs.
 - Public Quickstarts and integration links now use 0.4.0. The independent synthetic evaluation and internal regression corpus remain clearly identified in the release notes.
+
+## Gallery redesign and contributor onboarding
+
+- The homepage replays synthetic GM-001 using the shared analyzer and contract generator. The gallery keeps all 15 stable IDs and six portable packs. Both timelines are navigable. Studio section jumps, a difference navigator and the multi-case Lab work with the existing formats.
+- Sentinel separates inconclusive sessions and shows anomaly confidence. The separate eight-case synthetic suite still detects one of four faults and abstains seven times. The 116-case corpus remains internal.
+- The 12 December 2026 public snapshot covers ten open issues and eight merged PRs by seven external authors through #39. The site makes no runtime GitHub request.
+- Local checks passed for lint, strict types, 122 unit tests, production build, catalog validation, interop and the benchmark audit. Automated WCAG A/AA checks found no violations on 16 sampled views in both themes. Browser coverage includes replay, offline issue filtering, timeline selection, Studio, Sentinel and Agent Diff. See the accompanying PR for the browser matrix and screenshots.

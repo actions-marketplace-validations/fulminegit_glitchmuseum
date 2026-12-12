@@ -14,6 +14,8 @@ First contributions can strengthen an assertion against missing evidence, improv
 
 Choose an [unassigned good first issue](https://github.com/fulminegit/glitchmuseum/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) for a concrete task with acceptance criteria. The [help wanted queue](https://github.com/fulminegit/glitchmuseum/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22+no%3Aassignee) includes cross-tool examples and compatibility work. Check the issue for a linked pull request before starting.
 
+[Explore the contributor desk](https://glitchmuseum.eu/#/contribute) for estimated difficulty, skills and time. Check GitHub for current assignments before opening work.
+
 ## Quickstart for contributors
 
 ```sh
