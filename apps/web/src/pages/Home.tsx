@@ -1,445 +1,284 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import {
-  ArrowDown,
   ArrowRight,
-  GitCompare,
-  Github,
+  BookOpen,
   Play,
-  ShieldCheck,
-  Sparkles,
-  Zap,
+  Pause,
+  Terminal,
+  Box,
+  Workflow,
+  CodeXml,
+  Blocks,
+  Braces,
+  Split,
+  FileCheck2,
+  ScanLine,
+  TriangleAlert,
+  GitBranch,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { CopyCode } from "../components/CopyCode";
-import { ExhibitCard } from "../components/ExhibitCard";
-import { Lab } from "../components/Lab";
-import { bundles, exhibitRoute, repositoryUrl } from "../lib/catalog";
+import type { evaluateDemo } from "../components/PipelineDemo";
 
-const Artifact = lazy(() =>
-  import("../components/Artifact").then(({ Artifact }) => ({
-    default: Artifact,
-  })),
-);
-const PipelineDemo = lazy(() => import("../components/PipelineDemo"));
-
-const demo = bundles.find(({ exhibit }) => exhibit.id === "GM-001")!;
-const featuredIds = ["GM-001", "GM-013", "GM-010"];
-const featured = featuredIds
-  .map((id) => bundles.find(({ exhibit }) => exhibit.id === id))
-  .filter((b): b is NonNullable<typeof b> => Boolean(b));
-
-const loopStages = [
-  { num: "01", label: "Failure", detail: "Observed agent run" },
-  { num: "02", label: "Evidence", detail: "Allowlisted timeline" },
-  { num: "03", label: "Analysis", detail: "Anomalies & safety" },
-  { num: "04", label: "Contract", detail: "GlitchSpec 1.0.0" },
-  { num: "05", label: "Verify", detail: "FAIL → PASS proof" },
-  { num: "06", label: "CI Gate", detail: "Offline exit 0/1/2" },
+const Content = lazy(() => import("./HomeContent"));
+const steps = [
+  ["Failure", TriangleAlert],
+  ["Evidence", ScanLine],
+  ["Contract", FileCheck2],
+  ["Verification", Split],
+] as const;
+const channels = [
+  ["npm", Box, "https://www.npmjs.com/package/glitchmuseum/v/0.4.0"],
+  ["Python", Braces, "https://pypi.org/project/glitchmuseum/0.4.0/"],
+  [
+    "GitHub Actions",
+    Workflow,
+    "https://github.com/fulminegit/glitchmuseum/tree/7daacf70950141b12e25e7612f6b5fd1da0fb006",
+  ],
+  [
+    "MCP",
+    Blocks,
+    "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.fulminegit%2Fglitchmuseum/versions/0.4.0",
+  ],
+  [
+    "VS Code",
+    CodeXml,
+    "https://marketplace.visualstudio.com/items?itemName=glitchmuseum.glitchmuseum-vscode",
+  ],
+  [
+    "Open VSX",
+    GitBranch,
+    "https://open-vsx.org/extension/glitchmuseum/glitchmuseum-vscode/0.4.0",
+  ],
 ] as const;
 
-const capabilities = [
-  {
-    icon: ShieldCheck,
-    meta: "Sentinel 2.1 · Opt-in",
-    title: "Local trace monitoring & post-hoc Action Safety",
-    body: "Ingest traces from 13 formats in browser memory or watch a local folder via CLI. Deduplicate by SHA-256 hash, cluster recurring failures, and flag post-hoc safety risks without sending data to external APIs.",
-    to: "/sentinel",
-    cta: "Open Sentinel",
-  },
-  {
-    icon: Sparkles,
-    meta: "Failure-to-Test 3.1",
-    title: "Synthesize mutation-checked GlitchSpec contracts",
-    body: "Convert a failing trace into a SHA-256 content-hashed regression contract with explicit verification provenance, equivalence checks, mutation kill rates, and a portable EvidenceManifest.",
-    to: "/studio",
-    cta: "Open Studio",
-  },
-  {
-    icon: GitCompare,
-    meta: "Agent Diff 2.0",
-    title: "Evidence-first comparison with honest N/A reporting",
-    body: "Compare tool calls, error deltas, assertion transitions, latency, and token evidence side by side. Missing metrics stay explicitly N/A instead of fabricated numbers.",
-    to: "/studio/compare",
-    cta: "Compare traces",
-  },
-  {
-    icon: Zap,
-    meta: "Chaos & Benchmark Labs",
-    title: "20 seeded MCP faults & 116-case internal corpus",
-    body: "Test timeouts, malformed JSON, retry storms, and auth failures against clean controls, or run the author-constructed 116-case evaluation corpus with 95% Wilson intervals.",
-    to: "/lab/benchmark",
-    cta: "Inspect benchmarks",
-  },
-] as const;
-
-const pipelinePreviews = [
-  {
-    step: 0,
-    tag: "Stage 01 · Input",
-    title: "Failure Evidence",
-    summary: "Inspect the recorded GM-001 timeline claiming tests passed with zero test_finished receipts.",
-  },
-  {
-    step: 1,
-    tag: "Stage 02 · Detect",
-    title: "Sentinel Analysis",
-    summary: "Run glitchmuseum-core offline to flag deterministic anomalies and safety findings.",
-  },
-  {
-    step: 2,
-    tag: "Stage 03 · Contract",
-    title: "Synthesize (FAIL)",
-    summary: "Generate a GlitchSpec 1.0.0 contract with mutation testing and explicit provenance.",
-  },
-  {
-    step: 3,
-    tag: "Stage 04 · Gate",
-    title: "GlitchGuard (PASS)",
-    summary: "Verify the corrected run transitions FAIL → PASS and export the CI check command.",
-  },
-] as const;
-
-const quickstartSnippets = [
-  {
-    id: "npm",
-    label: "CLI v0.4.0 (npm)",
-    caption: "Published stable CLI on npm (Node.js 24 or 26)",
-    note: "Runs the published v0.4.0 evaluator offline against bundled exhibits with CI exit codes 0 / 1 / 2.",
-    code: `npm install --save-dev --save-exact glitchmuseum@0.4.0\nnpx --no-install glitchmuseum verify GM-001 --fixture failing\nnpx --no-install glitchmuseum verify GM-001 --fixture corrected`,
-  },
-  {
-    id: "local-rc",
-    label: "v0.4.0 (Local)",
-    caption: "From a local v0.4.0 repository checkout",
-    note: "Exercises Sentinel, Failure-to-Test 3.1, GlitchGuard, Doctor, and the 116-case internal corpus locally.",
-    code: `npm ci && npm run build\nnpm run cli -- demo\nnpm run cli -- doctor\nnpm run cli -- benchmark --corpus`,
-  },
-  {
-    id: "ts",
-    label: "TypeScript",
-    caption: "Shared strict TypeScript evaluator",
-    note: "Zero paid LLM APIs and identical evaluation semantics across Node.js and browser bundles.",
-    code: `import { reportJson, runAssertions } from "glitchmuseum-core";\n\nconst report = runAssertions(bundle, observedFixture);\nprocess.stdout.write(reportJson(report));\nprocess.exitCode = report.status === "pass" ? 0 : 1;`,
-  },
-  {
-    id: "mcp",
-    label: "MCP / Python",
-    caption: "Local stdio MCP server & Python SDK bridge",
-    note: "The published v0.4.0 packages expose the local MCP tools and 13 Python bridge operations.",
-    code: `# MCP stdio server (v0.4.0)\nnpx --yes glitchmuseum-mcp@0.4.0\n\n# Python wrapper (v0.4.0)\npython -m pip install glitchmuseum==0.4.0`,
-  },
-] as const;
+function Specimen() {
+  const [step, select] = useState(0);
+  const [playing, play] = useState(false);
+  const [result, setResult] = useState<ReturnType<typeof evaluateDemo>>();
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!step || result) return;
+    let current = true;
+    Promise.all([
+      import("../components/PipelineDemo"),
+      import("../lib/catalog"),
+    ])
+      .then(([engine, catalog]) => {
+        if (current)
+          setResult(
+            engine.evaluateDemo(
+              catalog.bundles.find((b) => b.exhibit.id === "GM-001")!,
+            ),
+          );
+      })
+      .catch(() => {
+        if (current) {
+          setError(true);
+          play(false);
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [step, result]);
+  useEffect(() => {
+    if (!playing || (step !== 0 && !result)) return;
+    const timer = setTimeout(() => {
+      select(step + 1);
+      if (step === 2) play(false);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [playing, step, result]);
+  const verification = result?.synthesis.verification;
+  const message =
+    step === 0
+      ? "Agent claims tests passed. No test result recorded."
+      : error
+        ? "Unable to load the evaluator. Reload to try again."
+        : !result || !verification
+          ? "Running local checks…"
+          : step === 1
+            ? result.analysis.anomalies.map((a) => a.category).join(" · ") ||
+              "No anomalies detected"
+            : step === 2
+              ? result.synthesis.rules.length +
+                " rules generated · " +
+                verification.failing.status.toUpperCase() +
+                " on the original trace"
+              : verification.failing.status.toUpperCase() +
+                " → " +
+                verification.corrected.status.toUpperCase() +
+                " · " +
+                verification.corrected.counts.passed +
+                "/" +
+                verification.corrected.counts.total +
+                " checks on the corrected trace";
+  return (
+    <section
+      className={"specimen phase-" + step}
+      aria-label="The Phantom Test interactive replay"
+    >
+      <div className="sculpture">
+        <picture>
+          <source
+            media="(max-width: 610px)"
+            srcSet={import.meta.env.BASE_URL + "specimen-small.webp"}
+          />
+          <img
+            src={import.meta.env.BASE_URL + "specimen.webp"}
+            alt=""
+            width="1008"
+            height="700"
+            fetchPriority="high"
+          />
+        </picture>
+        <Link to="/museum/the-phantom-test" className="plate">
+          GM-001 <span>The Phantom Test</span>
+        </Link>
+        <span className="scale-mark" aria-hidden="true">
+          +
+        </span>
+      </div>
+      <div className="transport">
+        <button
+          className="round"
+          type="button"
+          aria-label={playing ? "Pause replay" : "Play replay"}
+          onClick={() => {
+            if (step === 3) select(0);
+            play(!playing);
+          }}
+        >
+          {playing ? (
+            <Pause size={15} />
+          ) : (
+            <Play size={15} fill="currentColor" />
+          )}
+        </button>
+        <div
+          className="frames"
+          role="group"
+          aria-label="Synthetic replay stages"
+        >
+          {steps.map(([name, Icon], index) => (
+            <button
+              type="button"
+              key={name}
+              onClick={() => {
+                play(false);
+                select(index);
+              }}
+              aria-pressed={index === step}
+            >
+              <Icon size={15} />
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="caption" aria-live="polite">
+        <span>Synthetic</span> {message}
+      </p>
+    </section>
+  );
+}
 
 export function Home() {
-  const [artifactOpen, setArtifactOpen] = useState(false);
-  const [pipelineOpen, setPipelineOpen] = useState(false);
-  const [pipelineStage, setPipelineStage] = useState<number>(0);
-  const [qsTab, setQsTab] = useState<(typeof quickstartSnippets)[number]["id"]>("npm");
-
-  const activeSnippet =
-    quickstartSnippets.find((item) => item.id === qsTab) ?? quickstartSnippets[0];
-
-  function openPipeline(stage = 0) {
-    setPipelineStage(stage);
-    setPipelineOpen(true);
+  const [ready, setReady] = useState(false);
+  const [target, setTarget] = useState("");
+  const anchor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) {
+        setReady(true);
+        observer.disconnect();
+      }
+    });
+    if (anchor.current) observer.observe(anchor.current);
+    const timer = setTimeout(() => setReady(true), 1600);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, []);
+  function jump(id: string) {
+    setReady(true);
+    setTarget(id);
   }
-
   return (
     <>
-      <section className="hero shell">
-        <div className="hero-copy">
-          <p className="eyebrow">
-            <span className="pixel" aria-hidden="true" />
-            Open Source · Offline · Zero Paid APIs
-          </p>
-          <h1>Turn AI agent failures into reproducible regression tests.</h1>
-          <p className="hero-lede">
-            Capture tool-call evidence, detect deterministic anomalies and
-            post-hoc safety risks, synthesize SHA-256 content-hashed GlitchSpec
-            contracts, and gate merges offline across browser, CLI, MCP, Python,
-            VS Code, and CI.
-          </p>
-          <div className="actions">
-            <button
-              className="button primary"
-              type="button"
-              onClick={() => {
-                document.getElementById("home-demo")?.focus();
-              }}
+      <div className="atrium">
+        <div className="shell opening">
+          <div className="intro">
+            <a
+              className="release"
+              href="https://github.com/fulminegit/glitchmuseum/releases/tag/v0.4.0"
             >
-              Try the live test <ArrowDown size={16} aria-hidden="true" />
-            </button>
-            <Link className="button subtle" to="/sentinel">
-              <ShieldCheck size={16} aria-hidden="true" /> Open Sentinel
-            </Link>
-            {repositoryUrl && (
-              <a className="button subtle" href={repositoryUrl}>
-                <Github size={16} aria-hidden="true" /> View source
-              </a>
-            )}
-          </div>
-          <div className="hero-meta-strip">
-            <span>15 paired exhibits</span>
-            <span>13 trace formats</span>
-            <span>Free · Apache-2.0 &amp; CC BY 4.0</span>
-          </div>
-        </div>
-
-        <section className="hero-demo" aria-labelledby="home-demo">
-          <div className="hero-demo-heading">
-            <div>
-              <p>{demo.exhibit.id} · Synthetic fixture · Live evaluator</p>
-              <h2 id="home-demo" tabIndex={-1}>
-                {demo.exhibit.title}
-              </h2>
-            </div>
-            <Link className="text-link" to={exhibitRoute(demo.exhibit)}>
-              View timeline <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-          <p className="hero-demo-instruction">
-            An agent reports tests passed without running them. Execute both
-            fixtures below using the shared browser evaluator.
-          </p>
-          <Lab bundle={demo} />
-        </section>
-      </section>
-
-      <div className="loop-band" aria-label="Core regression workflow">
-        <ol className="shell loop-strip">
-          {loopStages.map((stage) => (
-            <li key={stage.num}>
-              <span className="loop-step-head">
-                <span className="loop-step-num">{stage.num}</span>
-                <strong>{stage.label}</strong>
-              </span>
-              <span>{stage.detail}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      <section
-        className="shell section home-workflow"
-        aria-labelledby="pipeline-heading"
-      >
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">
-              <span className="pixel" aria-hidden="true" />
-              Live Browser Engine
-            </p>
-            <h2 id="pipeline-heading">
-              Inspect the full Failure → Contract → CI loop
-            </h2>
+              <span>v0.4.0</span> Open source <i /> Runs locally{" "}
+              <ArrowRight size={14} />
+            </a>
+            <h1>
+              Every AI failure
+              <br />
+              is a lesson<span>.</span>
+            </h1>
+            <h2>Turn AI agent failures into reproducible regression tests.</h2>{" "}
             <p>
-              Execute the real <code>glitchmuseum-core</code> Sentinel analyzer,
-              Failure-to-Test Engine 3.1, and GlitchGuard transition check right
-              in this tab—no account, network call, or mock response.
+              Replay the evidence, check the fix, and catch the same mistake
+              before it ships again.
             </p>
-          </div>
-        </div>
-
-        <div className="pipeline-showcase">
-          <div className="pipeline-showcase-head">
-            <div>
-              <p className="eyebrow">
-                <span className="pixel" aria-hidden="true" />
-                End-to-end interactive trace · {demo.exhibit.id}
-              </p>
-              <h3>
-                From unsupported completion claim to verified GlitchGuard gate
-              </h3>
-            </div>
-            <button
-              type="button"
-              className={pipelineOpen ? "button subtle" : "button primary"}
-              onClick={() => openPipeline(pipelineStage)}
-            >
-              <Play size={15} aria-hidden="true" />
-              Walk through the live Failure → Sentinel → Contract → GlitchGuard
-              pipeline
-            </button>
-          </div>
-          <div className="pipeline-showcase-body">
-            {!pipelineOpen ? (
-              <div className="pipeline-preview-steps">
-                {pipelinePreviews.map((item) => (
-                  <button
-                    key={item.step}
-                    type="button"
-                    className="pipeline-preview-step"
-                    onClick={() => openPipeline(item.step)}
-                  >
-                    <span>{item.tag}</span>
-                    <strong>{item.title}</strong>
-                    <small>{item.summary}</small>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <Suspense
-                fallback={
-                  <p className="muted-note">
-                    Loading live pipeline engine…
-                  </p>
-                }
-              >
-                <PipelineDemo
-                  bundle={demo}
-                  initialStep={pipelineStage}
-                  key={pipelineStage}
-                />
-              </Suspense>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="shell section home-capabilities"
-        aria-labelledby="capabilities-heading"
-      >
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">
-              <span className="pixel" aria-hidden="true" />
-              Platform Architecture
-            </p>
-            <h2 id="capabilities-heading">
-              One deterministic evaluator from local trace to CI
-            </h2>
-          </div>
-          <Link className="text-link" to="/docs">
-            Developer Portal <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-        </div>
-
-        <div className="arch-grid">
-          <ul className="arch-list">
-            {capabilities.map((cap) => {
-              const Icon = cap.icon;
-              return (
-                <li key={cap.title}>
-                  <Link className="arch-row" to={cap.to}>
-                    <span className="arch-icon" aria-hidden="true">
-                      <Icon size={16} />
-                    </span>
-                    <div>
-                      <span className="arch-row-meta">{cap.meta}</span>
-                      <h3>{cap.title}</h3>
-                      <p>{cap.body}</p>
-                    </div>
-                    <span className="arch-row-cta">
-                      {cap.cta} <ArrowRight size={14} aria-hidden="true" />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <aside className="arch-aside" aria-label="Quick start commands">
-            <div>
-              <p className="eyebrow">
-                <span className="pixel" aria-hidden="true" />
-                Zero-Lock-In Quickstart
-              </p>
-              <h3>Run offline in under a minute</h3>
-              <p>
-                Traces stay on your machine. Choose the published npm release or
-                the local <code>0.4.0</code> checkout.
-              </p>
-            </div>
-            <div className="qs-tabs" role="group" aria-label="Quickstart environment">
-              {quickstartSnippets.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={qsTab === item.id}
-                  className="qs-tab"
-                  onClick={() => setQsTab(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <div>
-              <CopyCode
-                code={activeSnippet.code}
-                label={activeSnippet.caption}
-              />
-              <p className="qs-note">{activeSnippet.note}</p>
-            </div>
             <div className="actions">
-              <Link className="text-link" to="/toolkit">
-                All SDKs &amp; CI examples{" "}
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-              <Link className="text-link" to="/docs">
-                Compatibility matrix{" "}
-                <ArrowRight size={14} aria-hidden="true" />
+              <button
+                className="button primary"
+                onClick={() => jump("home-demo")}
+              >
+                <Play size={16} fill="currentColor" /> Try the live test
+              </button>
+              <Link to="/museum" className="button subtle">
+                Explore Museum <ArrowRight size={16} />
               </Link>
             </div>
-          </aside>
-        </div>
-      </section>
-
-      <section className="shell section home-collection">
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">
-              <span className="pixel" aria-hidden="true" />
-              Curated Specimens
-            </p>
-            <h2>Cases from the Museum</h2>
+            <div className="shortcuts">
+              <button type="button" onClick={() => jump("commands")}>
+                <Terminal size={16} /> Quickstart
+              </button>
+              <Link to="/docs">
+                <BookOpen size={15} /> Read the docs
+              </Link>
+            </div>
           </div>
-          <Link className="text-link" to="/museum">
-            Browse all exhibits <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          <Specimen />
         </div>
-        <div className="cards">
-          {featured.map(({ exhibit }) => (
-            <ExhibitCard key={exhibit.id} exhibit={exhibit} />
-          ))}
-        </div>
-        <div className="home-catalog-links">
-          <Link className="text-link" to="/packs">
-            Download Glitch Packs <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-          <Link className="text-link" to="/spec">
-            Read GlitchSpec 1.0.0 <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-          <Link className="text-link" to="/docs">
-            Compatibility matrix &amp; docs{" "}
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      <section className="shell section contribution">
-        <div>
-          <h2>Contribute an exhibit or trace adapter</h2>
-          <p>
-            Pair an anonymized failure with corrected evidence and a reusable
-            GlitchSpec check others can verify offline.
-          </p>
-        </div>
-        <Link to="/contribute" className="button subtle">
-          Contribution guide <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </section>
-      <details
-        className="shell museum-artwork"
-        onToggle={(event) => setArtifactOpen(event.currentTarget.open)}
-      >
-        <summary>Museum artwork</summary>
-        {artifactOpen && (
-          <Suspense fallback={null}>
-            <Artifact />
+      </div>
+      <nav className="channels shell" aria-label="Official distributions">
+        {channels.map(([name, Icon, url]) => (
+          <a href={url} key={name}>
+            <Icon size={21} />
+            {name}
+          </a>
+        ))}
+      </nav>
+      <div ref={anchor} className="demo-slot">
+        {ready && (
+          <Suspense
+            fallback={<p className="shell">Loading local evaluator…</p>}
+          >
+            <Content />
+            <Jump target={target} done={() => setTarget("")} />
           </Suspense>
         )}
-      </details>
+      </div>
     </>
   );
+}
+
+function Jump({ target, done }: { target: string; done: () => void }) {
+  useEffect(() => {
+    if (!target) return;
+    const el = document.getElementById(target);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "start" });
+    done();
+  }, [target, done]);
+  return null;
 }

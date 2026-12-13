@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { Imprint } from "./Imprint";
 import { Link } from "react-router-dom";
 import type { Exhibit } from "glitchmuseum-core";
 import { exhibitRoute, provenance, verification } from "../lib/catalog";
@@ -13,7 +14,10 @@ export function ExhibitCard({
   const isIncident = exhibit.sourceType === "documented-incident";
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <article className={isIncident ? "exhibit-card is-incident" : "exhibit-card"}>
+    <article
+      className={isIncident ? "exhibit-card is-incident" : "exhibit-card"}
+    >
+      <Imprint seed={exhibit.fingerprint ?? exhibit.id} />
       <div className="card-index">
         <span>{exhibit.id}</span>
         <span className={"severity " + exhibit.severity}>
@@ -31,8 +35,12 @@ export function ExhibitCard({
         <p>{exhibit.summary}</p>
       </div>
       <div className="card-footer">
-        <span className={isIncident ? "provenance-tag incident" : "provenance-tag"}>
-          {provenance[exhibit.sourceType]}
+        <span
+          className={isIncident ? "provenance-tag incident" : "provenance-tag"}
+        >
+          {isIncident
+            ? "Incident reconstruction"
+            : provenance[exhibit.sourceType]}
         </span>
         <span>{verification[exhibit.verificationStatus]}</span>
       </div>

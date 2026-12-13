@@ -1,3 +1,4 @@
+import { Instrument } from "../components/Instrument";
 import { Grid2X2, List, Search, X } from "lucide-react";
 import { parsePath, useSearchParams } from "react-router-dom";
 import {
@@ -128,15 +129,16 @@ export function Museum() {
 
   return (
     <section className="shell inner-page">
+      <Instrument kind="archive" />
       <p className="eyebrow">
         <span className="pixel" aria-hidden="true" />
-        Museum 3.0 · Paired Regression Specimens
+        The collection
       </p>
       <h1>Museum Explorer</h1>
       <p className="page-intro">
-        Inspect the evidence behind recurring agent failures—clearly separating
-        documented incident reconstructions from synthetic models—and take a
-        deterministic regression contract offline.
+        Each case pairs a failure with a correction. Documented incidents use
+        reconstructed fixtures. Synthetic cases model a failure without claiming
+        it happened.
       </p>
       <div
         className="museum-summary-strip"

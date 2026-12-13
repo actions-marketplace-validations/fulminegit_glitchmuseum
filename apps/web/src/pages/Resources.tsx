@@ -1,4 +1,6 @@
-import { ArrowUpRight, Download } from "lucide-react";
+import { useState } from "react";
+import { Imprint } from "../components/Imprint";
+import { ArrowUpRight, Download, Search } from "lucide-react";
 import { ActionGenerator } from "../components/ActionGenerator";
 import { CopyCode } from "../components/CopyCode";
 import { Link } from "react-router-dom";
@@ -13,6 +15,22 @@ import {
 import { downloadJson } from "../lib/download";
 
 export function Packs() {
+  const [query, search] = useState("");
+  const filtered = packs.filter((pack) =>
+    [
+      pack.title,
+      pack.description,
+      ...pack.exhibits.map(
+        (item) =>
+          item.id +
+          " " +
+          bundles.find((b) => b.exhibit.id === item.id)?.exhibit.title,
+      ),
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
   return (
     <section className="shell inner-page">
       <p className="eyebrow">
@@ -21,19 +39,38 @@ export function Packs() {
       </p>
       <h1>Glitch Packs</h1>
       <p className="page-intro">
-        Reusable collections of paired exhibit contracts with both failing and
-        corrected fixtures embedded. Each exported pack is content-addressed
-        with SHA-256 digests (integrity hashes, not publisher signatures) and
-        runs completely offline.
+        Download an offline suite with failing and corrected fixtures. SHA-256
+        digests check file integrity. They do not authenticate the publisher.
       </p>
+      <div className="pack-search">
+        <label className="search-field">
+          <Search size={18} />
+          <input
+            type="search"
+            aria-label="Search packs"
+            placeholder="Search by pack or exhibit"
+            value={query}
+            onChange={(event) => search(event.currentTarget.value)}
+          />
+        </label>
+        <p role="status">
+          {filtered.length} of {packs.length} packs
+        </p>
+      </div>
+      {!filtered.length && (
+        <button className="button subtle" onClick={() => search("")}>
+          Clear search
+        </button>
+      )}
       <div className="pack-grid">
-        {packs.map((pack) => {
+        {filtered.map((pack) => {
           const verifyCmd =
             "npx --no-install glitchmuseum pack verify " +
             pack.id +
             " --fixture corrected";
           return (
             <article key={pack.id} className="resource-card">
+              <Imprint seed={pack.id} />
               <div className="resource-card-head">
                 <p className="eyebrow">VERSION {pack.version}</p>
                 <span className="pill">
@@ -124,7 +161,8 @@ export function Spec() {
             className="text-link resource-link"
             href={repositoryUrl + "/blob/HEAD/docs/GLITCHSPEC.md"}
           >
-            Read the full specification <ArrowUpRight size={16} aria-hidden="true" />
+            Read the full specification{" "}
+            <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         )}
       </div>
@@ -147,7 +185,10 @@ export function Toolkit() {
 
       <div className="notice-banner" role="note">
         <strong>Stable release:</strong>{" "}
-        <a href="https://github.com/fulminegit/glitchmuseum/releases/tag/v0.4.0">v0.4.0 release and checksums</a>.
+        <a href="https://github.com/fulminegit/glitchmuseum/releases/tag/v0.4.0">
+          v0.4.0 release and checksums
+        </a>
+        .
       </div>
 
       <h2>Run a built-in case (published v0.4.0)</h2>
@@ -235,10 +276,7 @@ export function Toolkit() {
             Python SDK on PyPI
           </a>
           . Use Python 3.10 or later and install the Node CLI above.
-          <CopyCode
-            code="python -m pip install glitchmuseum==0.4.0"
-            compact
-          />
+          <CopyCode code="python -m pip install glitchmuseum==0.4.0" compact />
         </li>
         <li>
           <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.fulminegit%2Fglitchmuseum/versions/0.4.0">
@@ -279,65 +317,6 @@ export function Toolkit() {
           </a>
         )}
       </div>
-    </section>
-  );
-}
-
-export function Contribute() {
-  return (
-    <section className="shell inner-page prose">
-      <p className="eyebrow">
-        <span className="pixel" aria-hidden="true" />
-        Open Source · Apache-2.0 &amp; CC BY 4.0
-      </p>
-      <h1>Contribute an exhibit</h1>
-      <p className="page-intro">
-        Add a clear failure pattern with anonymized evidence and a deterministic
-        check the community can verify offline.
-      </p>
-      <div className="actions">
-        <Link className="button primary" to="/builder">
-          Create an exhibit in the visual builder
-        </Link>
-        {repositoryUrl && (
-          <a
-            className="button subtle"
-            href={
-              repositoryUrl +
-              "/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good+first+issue%22"
-            }
-          >
-            Browse good first issues
-          </a>
-        )}
-      </div>
-      <ol className="contribute-steps" style={{ marginTop: "1.25rem" }}>
-        <li>
-          Pick a category and describe a behavior that an observable assertion
-          can detect.
-        </li>
-        <li>
-          Start with the custom exhibit example. Add failing and corrected
-          fixtures and label their provenance.
-        </li>
-        <li>Remove sensitive data and run the catalog validation and tests.</li>
-        <li>
-          Open a pull request with the evidence, its license, and the
-          limitations of your fixture.
-        </li>
-      </ol>
-      <p>
-        Maintainers review cases for provenance, clarity, privacy, and
-        deterministic results.
-      </p>
-      {repositoryUrl && (
-        <a
-          className="button subtle"
-          href={repositoryUrl + "/blob/HEAD/CONTRIBUTING.md"}
-        >
-          Read the contribution guide <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
-      )}
     </section>
   );
 }

@@ -82,6 +82,8 @@ export async function buildCatalogAssets(site) {
   <title>${escape(title)}</title>
   <meta name="description" content="${escape(exhibit.summary)}">
   <link rel="canonical" href="${escape(canonical)}">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:url" content="${escape(canonical)}">
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(exhibit.summary)}">
@@ -89,7 +91,7 @@ export async function buildCatalogAssets(site) {
   <link rel="stylesheet" href="../../cases/catalog.css">
 </head>
 <body>
-  <header><a href="../../">GlitchMuseum</a> <a href="../../#/museum">Museum</a></header>
+  <header><a href="../../">GlitchMuseum</a> <a href="../../#/museum">Museum</a> <a href="../../#/contribute">Contribute</a></header>
   <main>
     <p>${escape(exhibit.id)} · ${source} · ${escape(exhibit.category)}</p>
     <h1>${escape(exhibit.title)}</h1>
@@ -103,6 +105,18 @@ export async function buildCatalogAssets(site) {
     <p>${escape(exhibit.mitigation)}</p>
     <h2>Evidence credits</h2>
     <p>${escape(exhibit.attribution)}</p>
+    <h2>Explore other cases</h2>
+    <ul>${bundles
+      .filter((item) => item.exhibit.id !== exhibit.id)
+      .map(
+        ({ exhibit: other }) =>
+          '<li><a href="../' +
+          escape(other.slug) +
+          '/">' +
+          escape(other.title) +
+          "</a></li>",
+      )
+      .join("")}</ul>
   </main>
 </body>
 </html>
@@ -112,7 +126,7 @@ export async function buildCatalogAssets(site) {
   assets.push({
     fileName: "cases/catalog.css",
     source:
-      "body{font:1.05rem/1.65 system-ui,sans-serif;color:#18181b;background:#faf9f7;margin:auto;max-width:48rem;padding:1.5rem}header{display:flex;gap:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid #aaa}a{color:#2438a1}h1,h2{line-height:1.2}main{overflow-wrap:anywhere}",
+      "body{font:1.05rem/1.65 system-ui,sans-serif;color:#18181b;background:#faf9f7;margin:auto;max-width:48rem;padding:1.5rem}header{display:flex;gap:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid #aaa}a{color:#913607;text-underline-offset:.2em}h1,h2{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(2rem,6vw,3.8rem)}main{overflow-wrap:anywhere}header{flex-wrap:wrap}li{margin-bottom:.55rem}@media(prefers-color-scheme:dark){body{color:#faf9f6;background:#0c0d0f}a{color:#ffaf45}}",
   });
   assets.push({
     fileName: "sitemap.xml",

@@ -42,6 +42,17 @@ export default defineConfig({
   plugins: [
     react(),
     {
+      name: "charset-first",
+      transformIndexHtml: {
+        order: "post",
+        handler(html) {
+          return html
+            .replace(/<meta charset="UTF-8"\s*\/?>/i, "")
+            .replace("<head>", '<head>\n    <meta charset="UTF-8">');
+        },
+      },
+    },
+    {
       name: "production-content-security-policy",
       apply: "build",
       transformIndexHtml() {
@@ -60,8 +71,11 @@ export default defineConfig({
           const card = new URL("social-preview.png", site).href;
           const software = {
             "@context": "https://schema.org",
-            "@type": "SoftwareApplication",
+            "@type": ["SoftwareApplication", "SoftwareSourceCode"],
             name: "GlitchMuseum",
+            softwareVersion: "0.4.0",
+            license: "https://www.apache.org/licenses/LICENSE-2.0",
+            codeRepository: "https://github.com/fulminegit/glitchmuseum",
             applicationCategory: "DeveloperApplication",
             operatingSystem: "Web, Windows, macOS, Linux",
             url: site.href,
@@ -83,7 +97,7 @@ export default defineConfig({
               attrs: {
                 property: "og:image:alt",
                 content:
-                  "GlitchMuseum shows a failed regression check from recorded evidence.",
+                  "GlitchMuseum and the interactive Phantom Test replay.",
               },
             },
             {
@@ -96,13 +110,14 @@ export default defineConfig({
               attrs: {
                 name: "twitter:image:alt",
                 content:
-                  "GlitchMuseum shows a failed regression check from recorded evidence.",
+                  "GlitchMuseum and the interactive Phantom Test replay.",
               },
             },
           );
         }
         return tags;
       },
+
       async generateBundle() {
         const { buildCatalogAssets } =
           await import("../../scripts/catalog-assets.mjs");

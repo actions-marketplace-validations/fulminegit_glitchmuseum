@@ -16,7 +16,7 @@ CI Gate (exit 0/1/2) ◀─ GlitchGuard (FAIL → PASS) ◀─ Failure-to-Test 3
 
 [Open the live museum (v0.4.0)](https://glitchmuseum.eu/) · [Try the Failure-to-Fix Lab](https://glitchmuseum.eu/#/lab) · [GlitchSpec 1.0.0](docs/GLITCHSPEC.md) · [Integration kit](docs/INTEGRATION-KIT.md) · [Threat model](docs/THREAT-MODEL.md)
 
-![GlitchMuseum homepage showing the live Failure-to-Fix evaluator](docs/assets/home-desktop.png)
+![The Phantom Test replay on the GlitchMuseum homepage](docs/assets/gallery-desktop.png)
 
 ---
 
@@ -68,7 +68,7 @@ To explore the interactive website locally (Homepage Live Pipeline, Sentinel Reg
 npm run dev
 ```
 
-![The Failure-to-Fix Lab showing verified assertions](docs/assets/lab.png)
+![The Failure-to-Fix Lab showing verified assertions](docs/assets/gallery-lab.png)
 
 ---
 
@@ -146,5 +146,7 @@ See the [stable release and SHA-256 checksums](https://github.com/fulminegit/gli
 - Software and schemas use the [Apache License 2.0](LICENSE). Original exhibits, fixtures, and documentation use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [NOTICE](NOTICE) for third-party notices.
 
 ## Contributing
+
+[Choose a first task](https://glitchmuseum.eu/#/contribute) by skill and estimated effort. Confirm availability in the linked GitHub issue. The browser uses a dated snapshot so working with a local trace never requires a request to GitHub.
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md) or [docs/ADD-AN-EXHIBIT.md](docs/ADD-AN-EXHIBIT.md), review [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and browse [unassigned good first issues](https://github.com/fulminegit/glitchmuseum/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) or [help wanted issues](https://github.com/fulminegit/glitchmuseum/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22+no%3Aassignee).
